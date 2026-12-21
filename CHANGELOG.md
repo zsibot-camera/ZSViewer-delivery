@@ -3,9 +3,7 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
-
-## [2.2.0] - 2026-12-21
+## [2.1.5] - 2026-12-21
 
 ### Added
 - 支持 D-Robotics RDK S100P（ZSCamera SDK UVDP v2）：`--src auto/orin/s100/rv1126b`，
@@ -26,7 +24,7 @@
 
 ### Compatibility
 
-- 最低板端 SDK：S100 需 ZSCamera SDK 1.1.0（UVDP v2，能力含 `hb_dnn`/`jpu`/`bpu`），
+- 最低板端 SDK：S100 需 ZSCamera SDK 1.0.5（UVDP v2，能力含 `hb_dnn`/`jpu`/`bpu`），
   Orin NX / AGX Thor 仍兼容 SDK 1.0.4+x，RV1126B 沿用原 WebConsole + RTSP/深度链路。
 - 本版 Linux 资产为 x86_64；Windows 资产随本 Release 一并提供（若发布页缺失则以
   `AI-INSTALL.md` 说明为准）。
@@ -125,13 +123,14 @@
 - 标定入口兼容新 SDK 的 `calibration.data` 包装布局（`P1/P2/K/D/R1/R2`
   在 `data` 内），旧 bridge 的平铺布局保持不变。
 
-
 ## [2.1.0] - 2026-11-11
 
 ### Added
 - `--install-desktop` / `--uninstall-desktop`：AppImage 与 tar.gz 可在用户目录
   （`~/.local/bin`、`~/.local/share/applications`）安装启动器和桌面菜单项，
   不需要 root；deb 仍使用 `/usr/bin/zsviewer` 软链。
+- 窗口标题和状态栏显示工具版本（`ZSViewer <ver> — <模式>`、`v<ver>`），
+  便于现场确认客户端版本。
 
 ### Changed
 - 移除「畸变矫正」开关：Orin/Thor 板端改为发布 VIC 硬件校正后的
@@ -147,6 +146,9 @@
 - 实时点云与快照共用同一投影/光栅化实现，保证与 RGB、深度图像方向一致。
 - 标定参数默认从模组 Flash 自动读取；Flash 为空或读取异常时界面保持空白，
   不弹出错误、不影响其他功能。
+- 连接状态区分链路与数据：只有收到板端 META 才显示「在线」；TCP 建链后 5 秒
+  仍无数据会提示「已连接但无数据（检查 IP/端口/固件）」，避免连到错误 IP
+  （如隧道/网关）时误判设备正常。
 
 ## [2.0.0] - 2026-11-09
 
