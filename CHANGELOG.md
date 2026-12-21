@@ -5,6 +5,40 @@
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-21
+
+### Added
+- 支持 D-Robotics RDK S100P（ZSCamera SDK UVDP v2）：`--src auto/orin/s100/rv1126b`，
+  `auto` 通过空订阅 UVDP v2 `HELLO` 探测 `HELLO_ACK`/`META` 的 `device.model` 与
+  `capabilities`（`hb_dnn`/`jpu`/`bpu`）识别 S100，探测失败保持原 Orin 回退；
+  手动 `--src s100` 跳过探测。S100 复用 `OrinTcpSource` 的 UVDP v2 传输、
+  配对、深度解码与点云，界面标题/日志/设备状态/标定面板显示 S100，录制
+  `source=s100`、会话前缀 `s100_`。S100 下禁用 Orin 板端模式 SSH 切换、网络 OTA、
+  深度档位热切换、Flash 标定读写（`--calib-read/--calib-write` 退出码 2 并提示
+  使用服务端 JSON 标定）；`--auto-start/--auto-stop` 仍仅 Orin。详见
+  `docs/board-s100.md`。
+- 设备页新增“深度档位”下拉框：通过 UVDP v2 `depth.model.get` /
+  `depth.model.set` 查询并热切换 `light` / `balanced` / `performance` 三档；
+  切换只暂停板端深度推理，彩色/采集不中断，成功后档位写入板端配置持久化。
+  未配置的档位置灰并标注“未配置”，板端用 `--model` 固定模型时禁用切换；
+  旧固件返回 `restart_required` 时提示“已保存，需重启生效”。需板端 SDK
+  声明 `depth.model` 能力（HELLO_ACK capabilities），不支持时禁用入口。
+
+### Compatibility
+
+- 最低板端 SDK：S100 需 ZSCamera SDK 1.1.0（UVDP v2，能力含 `hb_dnn`/`jpu`/`bpu`），
+  Orin NX / AGX Thor 仍兼容 SDK 1.0.4+x，RV1126B 沿用原 WebConsole + RTSP/深度链路。
+- 本版 Linux 资产为 x86_64；Windows 资产随本 Release 一并提供（若发布页缺失则以
+  `AI-INSTALL.md` 说明为准）。
+
+### Verified
+
+- 单元测试 139 passed；S100 实测自动识别 `s100`、彩色 1920×1280 JPEG 30 fps、
+  深度 640×352 `u16_mm_zlib` 15 fps、快照深度有效 100%、3 秒录制 46 帧/44.8 MB
+  （临时借用标定，仅验证链路与格式）。
+- Orin NX / AGX Thor / RV1126B 既有测试用例回归通过；S100 路径不执行 Orin SSH
+  板端模式切换，不读写 Flash 标定，不调用 OTA/深度档位切换。
+
 ## [2.1.4] - 2026-11-23
 
 ### Fixed

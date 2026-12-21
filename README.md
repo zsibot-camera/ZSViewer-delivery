@@ -1,7 +1,7 @@
 # ZSViewer
 
-统一 RGB-D 查看 / 录制 / 点云工具，支持 NVIDIA Jetson（Orin NX / AGX Thor）与
-RV1126B 板端。
+统一 RGB-D 查看 / 录制 / 点云工具，支持 NVIDIA Jetson（Orin NX / AGX Thor）、
+D-Robotics RDK S100P 与 RV1126B 板端。
 
 本仓库是 ZSViewer 的**独立交付仓库**，只存放交付文档与发布包，不包含源码历史。
 源码在内部 GitLab（`camera/ZSViewer`）维护，本仓库不接受源码 PR。
@@ -19,7 +19,8 @@ RV1126B 板端。
 |---|---|
 | Linux | `ZSViewer-<v>-linux-x86_64.AppImage` / `ZSViewer-<v>-amd64.deb` / `ZSViewer-<v>-linux-x86_64.tar.gz` |
 | Windows | `ZSViewer-<v>-windows-x64-setup.exe` / `ZSViewer-<v>-windows-x64-portable.zip` |
-| 通用 | `zsviewer-<v>-py3-none-any.whl` |
+| 通用 | `zsviewer-<v>-py3-none-any.whl` / `zsviewer-<v>.tar.gz`（sdist） |
+| 文档 | `AI-INSTALL.md` / `SHA256SUMS` |
 
 每个 Release 附带 `SHA256SUMS`，下载后请校验：
 
@@ -44,22 +45,31 @@ sha256sum -c SHA256SUMS --ignore-missing
 ## 运行
 
 ```bash
-zsviewer                              # GUI：在顶部输入设备 IP 并回车连接
-zsviewer --host 192.168.1.100         # GUI：启动后自动连接
+zsviewer                                  # GUI：在顶部输入设备 IP 并回车连接
+zsviewer --src auto --host 192.168.1.100  # GUI：自动识别 Orin/Thor、S100、RV1126B
 zsviewer-cli --no-gui --host 192.168.1.100 --duration 10   # 无界面录制
+zsviewer-cli --src s100 --host 192.168.1.100 --no-gui        # 手动指定 S100
 zsviewer-cli --version
 ```
 
 界面支持 RGB / 深度 / 点云多视图、画面最大化与缩略图排列、深度距离调节、拍照与数据集录像。
-彩色流由板端 VIC/RGA 硬件校正，工具端不做二次去畸变。
+Orin/Thor/RV1126B 的彩色流由板端硬件校正，工具端不做二次去畸变；S100 的彩色流为
+板端原始输出（未校正），深度由板端 Horizon BPU 模型输出（`u16_mm_zlib` 毫米）。
 
 ## 设备连接
 
 - 设备需运行 ZSCamera SDK 的板端服务，通过 UVDP（TCP，默认 9600）提供
   left / right / depth / meta 流。
-- 支持 Orin NX、AGX Thor 与 RV1126B；具体可用流和标定来源以固件实际提供的
+- 支持 Orin NX、AGX Thor、S100 与 RV1126B；具体可用流和标定来源以固件实际提供的
   服务为准。
-- 标定参数默认从模组 Flash 读取；Flash 为空时界面留空，不影响其他功能。
+- `--src auto` 通过 UVDP v2 空订阅 `HELLO` 的 `device.model` / `capabilities`
+  自动识别 S100（`hb_dnn`/`jpu`/`bpu`），探测失败保持原 Orin 回退；也可用
+  `--src s100` 显式指定。
+- Orin/Thor/RV1126B 标定参数默认从模组 Flash 读取；Flash 为空时界面留空，不影响
+  其他功能。S100 标定由板端服务端 JSON 提供，禁用 Flash 标定读写、Orin SSH
+  板端模式切换、网络 OTA 与深度档位热切换；2.2.0 适用于 ZSCamera SDK 1.1.0。
+- S100 公开包不包含标定文件与 Horizon `.hbm` 模型；当前 S100 双目模组需先完成
+  正式标定，未标定前深度/点云数值不能作为精度验收依据。
 
 ## 版本与支持
 
@@ -78,3 +88,4 @@ zsviewer-cli --version
 - [ZSCamera_sdk](https://github.com/zsibot-camera/ZSCamera_sdk) — 统一相机与双目深度 SDK
 - [nvidia-jetson-camera-drivers](https://github.com/zsibot-camera/nvidia-jetson-camera-drivers) — NVIDIA Jetson 相机驱动与深度 SDK
 - [d-robotics-camera-drivers](https://github.com/zsibot-camera/d-robotics-camera-drivers) — D-Robotics RDK 相机驱动与 SDK
+- [RDK S100P 平台文档](https://github.com/zsibot-camera/ZSCamera_sdk/blob/main/docs/platform-s100.md) — S100 板端部署与已知限制
