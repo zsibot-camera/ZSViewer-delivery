@@ -3,6 +3,71 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [2.1.6] - 2026-12-28
+
+### Added
+- Orin 深度档位命令行控制：`--depth-tier-get` 查询当前/可用档位，`--depth-tier-set
+  light|balanced|performance` 通过 UVDP v2 `depth.model.set` 热切换，成功打印
+  JSON 后退出；`--depth-tier-timeout` 默认 30 s；`--auto-start/--auto-stop`
+  自动切换并恢复板端工具流/ROS，`--src auto` 探测固定模型平台并明确拒绝
+  （rc=2）。`--depth-tier-set` 在超时内对启动竞争返回的 `busy`/`not_started`
+  自动重试。
+- 支持 D-Robotics RDK S600 MCB（ZSCamera SDK UVDP v2）：`--src auto/orin/s100/s600/rv1126b`。
+  `auto` 在通用 `D-Robotics/drobot` 判定之前检查 `device.model` 中的 `S600`
+  （S600 与 S100 能力列表相同，不能仅靠 capabilities 区分）；手动 `--src s600`
+  跳过探测。复用 UVDP v2 传输、解码与点云；窗口标题 `S600 RGB-D`，设备页/状态栏
+  显示 S600，录制 `source=s600`、会话前缀 `s600_`。S600 下禁用 Orin SSH 板端模式、
+  网络 OTA、深度档位热切换与 Flash 标定读写（`--calib-read/--calib-write`
+  退出码 2，提示使用服务端 JSON 标定）；`--auto-start/--auto-stop` 仍仅 Orin。
+- 单元测试补充：`tests/test_tier_control.py` 与 Orin 三档、S600、标定助手用例。
+
+### Changed
+- GUI 深度档位下拉框补充三档模型/性能悬停提示，`depth.model.set` 请求超时
+  从 20 s 调整为 30 s，与板端 engine 加载耗时和 SDK 建议一致；切换期间及
+  恢复/失败状态显示更明确。
+- 文档补充 Orin 三档、Orin ROS DDS 接口、Flash 标定 GUI/CLI 流程与 S600
+  适配说明：`README.md`、`docs/board-orin.md`、`docs/board-s600.md`、
+  `docs/testing.md`、`docs/architecture.md`、`packaging/AI-INSTALL.md`。
+
+### Fixed
+- UVDP v2 左右目配对支持右目晚到：板端按 depth→left→right 发送、右目时间戳比左目
+  晚约 60–121 µs 时，左目+深度先到不再立即判为缺右目；新增 50 ms 等待窗口
+  （20 ms 时间戳容差），超时才按缺右目上报，避免误报 `right_missing`。
+
+### Notes
+- 当前 `config/s600_linktest.conf` 为无标定模组链路验证配置，深度为 stub 640×352
+  占位值；生产需 S600 原生 `.hbm` 模型与正式标定。S600 FSYNC 依赖 RTC PPS，
+  当前板卡固件上电未置位 `RTC_CTRL.PPSTRIGER_EN`，重启后需重新置位（见
+  ZSCamera SDK `docs/platform-s600.md`）。
+- 开发阶段经 USB ADB 转发约 18 MB/s，默认 q85 码流约 22+ MB/s，可能因隧道带宽
+  不足丢帧；正式验证应走以太网或临时降 JPEG 质量。
+- 2.1.6 发布资产包含 S600 识别/配对修复；生产深度仍需 S600 专用 `.hbm` 与正式
+  标定，发布包仅含工具端，不包含板端模型/驱动。
+
+### Compatibility
+
+- 最低板端 SDK：S600 需 ZSCamera SDK 1.0.6（UVDP v2 + S600 profile）；Orin NX
+  深度档位 CLI 需 1.0.5+（`HELLO_ACK.capabilities` 含 `depth.model`）；ROS DDS
+  `/calibration` 与 `get_depth_tier`/`set_depth_tier` 需 1.0.6；S100 需 1.0.5，
+  AGX Thor 沿用 1.0.4+，RV1126B 沿用原 WebConsole + RTSP/深度链路。
+- Orin Flash 标定 GUI/CLI 需板端存在 `/home/nvidia/fh_ota_run/fh_protocol.py` 与
+  `fh_transport.py`，以及板端 sudo 密码（界面填写或 `--pw-env`）；S100/S600 使用
+  服务端 JSON 标定，不支持该入口。
+
+### Verified
+- 单元测试 167 passed（含 Orin 三档、S600 与标定助手用例）；RDK S600 MCB V0p2 + 双 OG02D10（无标定）：
+  `--src auto` 识别 `s600`；快照 `640x352` 深度有效 100%、`stamp_delta=0`；
+  临时 q60 低码率录制 5 秒 151/151 三元组完整配对、left/right/depth 各 151 文件、
+  零丢帧、深度有效 100%；10 秒原始抓包左/右/深度 30.10/30.00/30.00 fps、
+  fid 无跳变、右-左时间戳差 avg 82.7 µs max 121 µs。
+- Orin NX（JetPack 6.2 / L4T R36.4.3）标定读写 GUI 实际 Qt 运行验证：助手
+  `fh_calib_cli.py` SHA-256 校验通过；读取 Flash 槽 A seq 3 CRC `0x1F1C749A`
+  并落盘；通过 GUI“写入设备”写入槽 B seq 4 CRC `0x7EDB2186`，同步
+  `/home/nvidia/work/depth_sdk/config/stereo_calibration.json` 并生成
+  `.bak-20261228_171943` 备份；再次写入槽 A seq 5 CRC `0x2D513C99` 后回读一致；
+  29 个标定字段与 Flash 记录一致；空密码返回明确错误；写入确认框与结果文案符合
+  预期，完成后板端恢复 ROS 模式且配置目录未变。
+
 ## [2.1.5] - 2026-12-21
 
 ### Added

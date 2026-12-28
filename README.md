@@ -1,10 +1,15 @@
 # ZSViewer
 
 统一 RGB-D 查看 / 录制 / 点云工具，支持 NVIDIA Jetson（Orin NX / AGX Thor）、
-D-Robotics RDK S100P 与 RV1126B 板端。
+D-Robotics RDK S100P / S600 MCB 与 RV1126B 板端。
 
 本仓库是 ZSViewer 的**独立交付仓库**，只存放交付文档与发布包，不包含源码历史。
 源码在内部 GitLab（`camera/ZSViewer`）维护，本仓库不接受源码 PR。
+
+当前版本：**2.1.6**（2026-12-28）。本版完善 Orin NX 深度档位命令行与 Flash 标定
+读写文档/验证，新增 RDK S600 MCB 识别与右目晚到配对修复，配套 ZSCamera SDK 1.0.6
+（三档深度热切换、ROS 2 DDS `/calibration` 与档位服务）；最低板端 SDK 与平台
+差异见下文“兼容性”。
 
 ## AI 一键安装
 
@@ -46,30 +51,62 @@ sha256sum -c SHA256SUMS --ignore-missing
 
 ```bash
 zsviewer                                  # GUI：在顶部输入设备 IP 并回车连接
-zsviewer --src auto --host 192.168.1.100  # GUI：自动识别 Orin/Thor、S100、RV1126B
+zsviewer --src auto --host 192.168.1.100  # GUI：自动识别 Orin/Thor、S100、S600、RV1126B
 zsviewer-cli --no-gui --host 192.168.1.100 --duration 10   # 无界面录制
 zsviewer-cli --src s100 --host 192.168.1.100 --no-gui        # 手动指定 S100
+zsviewer-cli --src s600 --host 192.168.1.100 --no-gui        # 手动指定 S600
+zsviewer-cli --src orin --host 192.168.1.100 --depth-tier-get
+zsviewer-cli --src orin --host 192.168.1.100 --depth-tier-set balanced
 zsviewer-cli --version
 ```
 
+Orin NX 深度档位支持 `light` / `balanced` / `performance`，可通过 GUI 设备页下拉框
+或 CLI `--depth-tier-get`/`--depth-tier-set` 切换（默认 30 s 超时；`--auto-start
+--auto-stop` 可自动切换板端工具流/ROS，并在结束后恢复 ROS）。Orin Flash 标定通过
+“标定”页或 CLI `--calib-read` / `--calib-write`（可选 `--calib-sync-sdk`）读写模组
+UVC1 A/B slot，密码通过界面填写或 `--pw-env` 指向环境变量传入，不进入 argv。
+
 界面支持 RGB / 深度 / 点云多视图、画面最大化与缩略图排列、深度距离调节、拍照与数据集录像。
-Orin/Thor/RV1126B 的彩色流由板端硬件校正，工具端不做二次去畸变；S100 的彩色流为
-板端原始输出（未校正），深度由板端 Horizon BPU 模型输出（`u16_mm_zlib` 毫米）。
+Orin/Thor/RV1126B 的彩色流由板端硬件校正，工具端不做二次去畸变；S100/S600 的
+彩色流为板端原始输出（未校正），深度由板端 Horizon BPU 模型输出（`u16_mm_zlib`
+毫米；S600 `s600_linktest.conf` 为 stub 占位值）。
 
 ## 设备连接
 
 - 设备需运行 ZSCamera SDK 的板端服务，通过 UVDP（TCP，默认 9600）提供
   left / right / depth / meta 流。
-- 支持 Orin NX、AGX Thor、S100 与 RV1126B；具体可用流和标定来源以固件实际提供的
-  服务为准。
+- 支持 Orin NX、AGX Thor、S100、S600 与 RV1126B；具体可用流和标定来源以固件实际
+  提供的服务为准。
 - `--src auto` 通过 UVDP v2 空订阅 `HELLO` 的 `device.model` / `capabilities`
-  自动识别 S100（`hb_dnn`/`jpu`/`bpu`），探测失败保持原 Orin 回退；也可用
-  `--src s100` 显式指定。
+  自动识别：先按 `device.model` 中的 `S600` 判定 S600（S600 与 S100 能力列表相同，
+  不能只靠 capabilities 区分），再按 `hb_dnn`/`jpu`/`bpu` 识别 S100，探测失败保持
+  原 Orin 回退；也可用 `--src s600` / `--src s100` 显式指定。S600 右目晚到配对等待
+  50 ms（时间戳容差 20 ms），避免板端 depth→left→right 顺序下误报 `right_missing`。
 - Orin/Thor/RV1126B 标定参数默认从模组 Flash 读取；Flash 为空时界面留空，不影响
-  其他功能。S100 标定由板端服务端 JSON 提供，禁用 Flash 标定读写、Orin SSH
-  板端模式切换、网络 OTA 与深度档位热切换；2.1.5 适用于 ZSCamera SDK 1.0.5。
+  其他功能。Orin NX 2.1.6 支持通过标定页/CLI 读写 Flash 并可选原子同步 SDK 配置
+  JSON（生成备份）；需板端存在 `/home/nvidia/fh_ota_run/fh_protocol.py` 与
+  `fh_transport.py`，以及板端 sudo 密码。
+- S100/S600 标定由板端服务端 JSON 提供，禁用 Flash 标定读写（`--calib-read/
+  --calib-write` 退出码 2）、网络 OTA、深度档位热切换与 Orin SSH 板端模式切换。
 - S100 公开包不包含标定文件与 Horizon `.hbm` 模型；当前 S100 双目模组需先完成
   正式标定，未标定前深度/点云数值不能作为精度验收依据。
+- S600 当前模组无正式标定，链路验证使用 `s600_linktest.conf`（深度为 stub 占位，
+  不用于精度验收）；生产深度需 S600 原生 `.hbm` 模型与正式标定。S600 FSYNC 依赖
+  板卡 MCU RTC PPS（`RTC_CTRL.PPSTRIGER_EN` 需运行时置位，重启丢失），详见
+  ZSCamera SDK 包内 `docs/platform-s600.md`。经 USB ADB（约 18 MB/s）传输高码率
+  可能因隧道带宽丢帧，正式验证请走以太网或降低 JPEG 质量。
+
+### 兼容性
+
+- 最低板端 SDK：S600 需 ZSCamera SDK 1.0.6（UVDP v2 + `s600` profile）；Orin NX
+  深度档位 CLI 需 1.0.5+（`HELLO_ACK.capabilities` 含 `depth.model`）；ROS 2 DDS
+  `/calibration` 与 `get_depth_tier`/`set_depth_tier` 需 1.0.6；S100 需 1.0.5；
+  AGX Thor 沿用 1.0.4+；RV1126B 沿用原 WebConsole + RTSP/深度链路。
+- Orin Flash 标定 GUI/CLI 需板端 `fh_protocol.py`/`fh_transport.py` 与 sudo 密码；
+  S100/S600 使用服务端 JSON 标定，不支持该入口。
+- Windows / Linux 资产（deb、AppImage、tar.gz、wheel/sdist、setup.exe、
+  portable.zip）由同一 2.1.6 源码构建；Windows 资产由发布工作流生成并加入
+  `SHA256SUMS`。
 
 ## 版本与支持
 
@@ -85,7 +122,8 @@ Orin/Thor/RV1126B 的彩色流由板端硬件校正，工具端不做二次去�
 
 ## 相关仓库
 
-- [ZSCamera_sdk](https://github.com/zsibot-camera/ZSCamera_sdk) — 统一相机与双目深度 SDK
+- [ZSCamera_sdk](https://github.com/zsibot-camera/ZSCamera_sdk) — 统一相机与双目深度 SDK、平台文档与发布包
 - [nvidia-jetson-camera-drivers](https://github.com/zsibot-camera/nvidia-jetson-camera-drivers) — NVIDIA Jetson 相机驱动与深度 SDK
 - [d-robotics-camera-drivers](https://github.com/zsibot-camera/d-robotics-camera-drivers) — D-Robotics RDK 相机驱动与 SDK
-- [RDK S100P 平台文档](https://github.com/zsibot-camera/ZSCamera_sdk/blob/main/docs/platform-s100.md) — S100 板端部署与已知限制
+- RDK S100P / S600 MCB 板端部署与已知限制见 ZSCamera SDK 1.0.6 包内
+  `docs/platform-s100.md`、`docs/platform-s600.md`。
