@@ -3,6 +3,29 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [2.1.7] - 2026-12-30
+
+### Changed
+- GUI 深度模型档位切换控件从“设备”页移到“深度”页底部；Orin、Thor、S100、
+  S600、RV1126B 连接后统一在深度页显示（不支持切换的平台仍保留禁用原因提示），
+  设备页仅保留当前档位只读摘要。
+
+### Compatibility
+
+- 与 2.1.6 相同：最低板端 SDK 为 Orin NX 深度档位 1.0.5+（ROS DDS 需 1.0.6）、
+  S600 1.0.6、S100 1.0.5，AGX Thor 沿用 1.0.4+，RV1126B 沿用原 WebConsole +
+  RTSP/深度链路。本版仅调整工具界面布局，不改变协议与板端依赖。
+
+### Verified
+
+- 主机全量测试 **168 passed**（新增深度页档位控件位置与全平台回归用例）。
+- AGX Orin（L4T R39.2.2，ZSCamera SDK 1.0.6，三档 engine）真实双目流 GUI 验证：
+  深度页底部显示“深度模型档位”，`available_tiers=light/balanced/performance`，
+  切换到 `performance` 后彩色 30.6 fps / 816×544、深度 5.0 fps / 768×512
+  （有效像素 97.7%）。
+- 冻结包（Linux onedir）`zsviewer-cli --version` 输出 `ZSViewer 2.1.7`，
+  深度页档位控件位置与禁用提示已通过 offscreen GUI 冒烟。
+
 ## [2.1.6] - 2026-12-28
 
 ### Added

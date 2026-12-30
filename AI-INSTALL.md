@@ -4,9 +4,9 @@
 > ZSViewer 只读取板端流，不修改板端驱动、不重载内核模块、不重启板子。
 
 ZSViewer 是 RGB-D 查看 / 点云 / 抓图 / 录像工具，支持 NVIDIA Jetson（Orin NX / AGX Thor）、D-Robotics RDK S100P / S600 MCB 与 RV1126B 板端。
-本包为 **2.1.6**，配套 ZSCamera SDK 1.0.6。Orin/Thor/RV1126B 的彩色流由板端硬件校正，工具端**不做二次去畸变**；S100/S600 的彩色流为板端原始输出（未校正），深度经板端 BPU 模型输出（S600 当前生产模型/标定未就绪，仅支持服务端 JSON 与链路验证配置）。
+本包为 **2.1.7**，配套 ZSCamera SDK 1.0.6。Orin/Thor/RV1126B 的彩色流由板端硬件校正，工具端**不做二次去畸变**；S100/S600 的彩色流为板端原始输出（未校正），深度经板端 BPU 模型输出（S600 当前生产模型/标定未就绪，仅支持服务端 JSON 与链路验证配置）。
 
-下载页：<https://github.com/zsibot-camera/ZSViewer-delivery/releases/tag/v2.1.6>
+下载页：<https://github.com/zsibot-camera/ZSViewer-delivery/releases/tag/v2.1.7>
 
 ### 一键安装（推荐）
 
@@ -18,13 +18,13 @@ chmod +x install.sh
 ```
 
 `install.sh` 支持 `--deb`（默认）、`--appimage`、`--tar`、`--version <v>`；
-远程主机可用 `ZSVIEWER_VERSION=2.1.6` 覆盖版本。
+远程主机可用 `ZSVIEWER_VERSION=2.1.7` 覆盖版本。
 
 ### 手动下载
 
 ```bash
-BASE=https://github.com/zsibot-camera/ZSViewer-delivery/releases/download/v2.1.6
-curl -fLO "$BASE/ZSViewer-2.1.6-amd64.deb"
+BASE=https://github.com/zsibot-camera/ZSViewer-delivery/releases/download/v2.1.7
+curl -fLO "$BASE/ZSViewer-2.1.7-amd64.deb"
 curl -fLO "$BASE/SHA256SUMS"
 sha256sum -c SHA256SUMS --ignore-missing
 ```
@@ -61,35 +61,35 @@ ffmpeg 已内置于包内 `ffmpeg/bin`，系统 PATH 中的 ffmpeg 仅作兜底�
 ### 2.1 deb（推荐）
 
 ```bash
-sudo apt install ./ZSViewer-2.1.6-amd64.deb
+sudo apt install ./ZSViewer-2.1.7-amd64.deb
 zsviewer-cli --version
 ```
 
-预期：`ZSViewer 2.1.6`。
+预期：`ZSViewer 2.1.7`。
 
 ### 2.2 AppImage（免安装）
 
 ```bash
-chmod +x ZSViewer-2.1.6-linux-x86_64.AppImage
-./ZSViewer-2.1.6-linux-x86_64.AppImage --version
+chmod +x ZSViewer-2.1.7-linux-x86_64.AppImage
+./ZSViewer-2.1.7-linux-x86_64.AppImage --version
 ```
 
 如果报 FUSE 相关错误：
 
 ```bash
-./ZSViewer-2.1.6-linux-x86_64.AppImage --appimage-extract-and-run
+./ZSViewer-2.1.7-linux-x86_64.AppImage --appimage-extract-and-run
 ```
 
 安装桌面菜单（可选，只写用户目录）：
 
 ```bash
-./ZSViewer-2.1.6-linux-x86_64.AppImage --install-desktop
+./ZSViewer-2.1.7-linux-x86_64.AppImage --install-desktop
 ```
 
 ### 2.3 tar.gz（绿色部署）
 
 ```bash
-tar -xzf ZSViewer-2.1.6-linux-x86_64.tar.gz
+tar -xzf ZSViewer-2.1.7-linux-x86_64.tar.gz
 ./ZSViewer/ZSViewer --version
 ./ZSViewer/ZSViewer --install-desktop   # 可选
 ./ZSViewer/ZSViewer
@@ -97,17 +97,17 @@ tar -xzf ZSViewer-2.1.6-linux-x86_64.tar.gz
 
 ## 3. Windows 安装
 
-2.1.6 提供安装版与便携版两个 Windows 包（Windows 10/11 x64），发布页应包含
-`ZSViewer-2.1.6-windows-x64-setup.exe` 与 `ZSViewer-2.1.6-windows-x64-portable.zip`。
+2.1.7 提供安装版与便携版两个 Windows 包（Windows 10/11 x64），发布页应包含
+`ZSViewer-2.1.7-windows-x64-setup.exe` 与 `ZSViewer-2.1.7-windows-x64-portable.zip`。
 
 ### 3.1 安装版
 
-双击 `ZSViewer-2.1.6-windows-x64-setup.exe`，按向导完成。
+双击 `ZSViewer-2.1.7-windows-x64-setup.exe`，按向导完成。
 默认安装到 `%LOCALAPPDATA%\Programs\ZSViewer`，普通用户权限即可，不需要管理员。
 
 ### 3.2 便携版
 
-解压 `ZSViewer-2.1.6-windows-x64-portable.zip`，运行 `ZSViewer\ZSViewer.exe`。
+解压 `ZSViewer-2.1.7-windows-x64-portable.zip`，运行 `ZSViewer\ZSViewer.exe`。
 数据写入 exe 旁 `data\`，不写系统目录。
 
 命令行验证：
@@ -116,7 +116,7 @@ tar -xzf ZSViewer-2.1.6-linux-x86_64.tar.gz
 .\ZSViewer\zsviewer-cli.exe --version
 ```
 
-预期输出 `ZSViewer 2.1.6`。
+预期输出 `ZSViewer 2.1.7`。
 
 ## 4. 连接板端
 
@@ -135,7 +135,7 @@ zsviewer --src auto --host 192.168.55.1
 ### 4.1 Orin NX 深度档位切换（GUI / CLI）
 
 - 三档：`light`（LAS2-M d128，最快/最低功耗）、`balanced`（WAFT-Pico，默认）、`performance`（WAFT-Tiny-DA3，细节优先）。
-- GUI：连接 Orin 后在设备页“深度档位”下拉框选择并点击“应用”；切换只暂停板端深度推理，彩色流不中断，成功写回工具流配置 `/opt/zscamera/config/orin_nx_vpi.conf`。
+- GUI：任意平台连接后，深度页底部均显示“深度模型档位”控件（设备页只保留当前档位只读摘要；不支持热切换的平台保持禁用并提示原因）。Orin 下选择档位并点击“应用”；切换只暂停板端深度推理，彩色流不中断，成功写回工具流配置 `/opt/zscamera/config/orin_nx_vpi.conf`。
 - CLI（成功输出 JSON，默认超时 30 s）：
   ```bash
   zsviewer-cli --src orin --host <ip> --depth-tier-get
@@ -206,7 +206,7 @@ zsviewer-cli --src auto --host 192.168.55.1 --no-gui --snapshot /tmp/zs.png
 | 连接超时 | IP/端口/网络 | 确认板端 IP、同网段、TCP 9600 放行 |
 | 有连接但无图像 | 板端是否出流 | 先看板端帧计数/ROS 话题；不要改板端 VPI 后端 |
 | 图像不动 | 工具/消费端 | 抓包/看帧序号；板端正常时修工具读取，不要换板端后端 |
-| 彩色有畸变 | 板端是否校正 | 2.1.6 的 Orin/Thor 依赖板端校正流；确认板端 `rectified=true`；S100/S600 彩色为原始流，显示畸变不代表故障 |
+| 彩色有畸变 | 板端是否校正 | 本版 Orin/Thor 依赖板端校正流；确认板端 `rectified=true`；S100/S600 彩色为原始流，显示畸变不代表故障 |
 | 深度值差 10 倍 | 单位 | 视差是像素；用 `z = fx * baseline / disparity` |
 | Windows 缺 VC 运行库 | 系统版本 | 使用 Windows 10/11 x64；安装包已带所需运行库 |
 | 录像无 ffmpeg | 包内 `ffmpeg/bin` | 确认解压完整；或系统 PATH 提供 ffmpeg |
@@ -226,5 +226,5 @@ zsviewer-cli --src auto --host 192.168.55.1 --no-gui --snapshot /tmp/zs.png
 zsviewer-cli --version
 ```
 
-输出 `ZSViewer 2.1.6` 即匹配本包。板端 SDK/UVDP 版本不匹配时，工具会明确报错，
+输出 `ZSViewer 2.1.7` 即匹配本包。板端 SDK/UVDP 版本不匹配时，工具会明确报错，
 不要用旧协议强行连接。

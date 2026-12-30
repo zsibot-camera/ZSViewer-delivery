@@ -6,10 +6,11 @@ D-Robotics RDK S100P / S600 MCB 与 RV1126B 板端。
 本仓库是 ZSViewer 的**独立交付仓库**，只存放交付文档与发布包，不包含源码历史。
 源码在内部 GitLab（`camera/ZSViewer`）维护，本仓库不接受源码 PR。
 
-当前版本：**2.1.6**（2026-12-28）。本版完善 Orin NX 深度档位命令行与 Flash 标定
-读写文档/验证，新增 RDK S600 MCB 识别与右目晚到配对修复，配套 ZSCamera SDK 1.0.6
-（三档深度热切换、ROS 2 DDS `/calibration` 与档位服务）；最低板端 SDK 与平台
-差异见下文“兼容性”。
+当前版本：**2.1.7**（2026-12-30）。本版将“深度模型档位”切换控件从设备页移到
+深度页底部；Orin、Thor、S100、S600、RV1126B 连接后统一在深度页显示（不支持切换
+的平台保留禁用原因提示），设备页仅保留当前档位只读摘要。配套 ZSCamera SDK 1.0.6
+（三档深度热切换、ROS 2 DDS `/calibration` 与档位服务）不变；最低板端 SDK 与
+平台差异见下文“兼容性”。
 
 ## AI 一键安装
 
@@ -60,11 +61,13 @@ zsviewer-cli --src orin --host 192.168.1.100 --depth-tier-set balanced
 zsviewer-cli --version
 ```
 
-Orin NX 深度档位支持 `light` / `balanced` / `performance`，可通过 GUI 设备页下拉框
-或 CLI `--depth-tier-get`/`--depth-tier-set` 切换（默认 30 s 超时；`--auto-start
---auto-stop` 可自动切换板端工具流/ROS，并在结束后恢复 ROS）。Orin Flash 标定通过
-“标定”页或 CLI `--calib-read` / `--calib-write`（可选 `--calib-sync-sdk`）读写模组
-UVC1 A/B slot，密码通过界面填写或 `--pw-env` 指向环境变量传入，不进入 argv。
+Orin NX 深度档位支持 `light` / `balanced` / `performance`，可通过 GUI 深度页底部
+“深度模型档位”下拉框或 CLI `--depth-tier-get`/`--depth-tier-set` 切换（所有平台
+连接后控件位置一致；不支持热切换的平台禁用并显示原因；设备页仅保留当前档位只读
+摘要；切换默认 30 s 超时，`--auto-start --auto-stop` 可自动切换板端工具流/ROS，
+并在结束后恢复 ROS）。Orin Flash 标定通过“标定”页或 CLI `--calib-read` /
+`--calib-write`（可选 `--calib-sync-sdk`）读写模组 UVC1 A/B slot，密码通过界面
+填写或 `--pw-env` 指向环境变量传入，不进入 argv。
 
 界面支持 RGB / 深度 / 点云多视图、画面最大化与缩略图排列、深度距离调节、拍照与数据集录像。
 Orin/Thor/RV1126B 的彩色流由板端硬件校正，工具端不做二次去畸变；S100/S600 的
@@ -83,7 +86,7 @@ Orin/Thor/RV1126B 的彩色流由板端硬件校正，工具端不做二次去�
   原 Orin 回退；也可用 `--src s600` / `--src s100` 显式指定。S600 右目晚到配对等待
   50 ms（时间戳容差 20 ms），避免板端 depth→left→right 顺序下误报 `right_missing`。
 - Orin/Thor/RV1126B 标定参数默认从模组 Flash 读取；Flash 为空时界面留空，不影响
-  其他功能。Orin NX 2.1.6 支持通过标定页/CLI 读写 Flash 并可选原子同步 SDK 配置
+  其他功能。Orin NX 2.1.6+ 支持通过标定页/CLI 读写 Flash 并可选原子同步 SDK 配置
   JSON（生成备份）；需板端存在 `/home/nvidia/fh_ota_run/fh_protocol.py` 与
   `fh_transport.py`，以及板端 sudo 密码。
 - S100/S600 标定由板端服务端 JSON 提供，禁用 Flash 标定读写（`--calib-read/
@@ -105,7 +108,7 @@ Orin/Thor/RV1126B 的彩色流由板端硬件校正，工具端不做二次去�
 - Orin Flash 标定 GUI/CLI 需板端 `fh_protocol.py`/`fh_transport.py` 与 sudo 密码；
   S100/S600 使用服务端 JSON 标定，不支持该入口。
 - Windows / Linux 资产（deb、AppImage、tar.gz、wheel/sdist、setup.exe、
-  portable.zip）由同一 2.1.6 源码构建；Windows 资产由发布工作流生成并加入
+  portable.zip）由同一 2.1.7 源码构建；Windows 资产由发布工作流生成并加入
   `SHA256SUMS`。
 
 ## 版本与支持
